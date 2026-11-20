@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+TASK.md
+
+# Claude Code
+CLAUDE.md
+TODO.md
+
+data/
