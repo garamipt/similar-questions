@@ -222,10 +222,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Task file
 TASK.md
 
 # Claude Code
 CLAUDE.md
 TODO.md
 
-data/
+data/**

@@ -706,10 +706,11 @@ wheels = [
 [[package]]
 name = "similar-questions"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "faiss-cpu" },
     { name = "polars" },
+    { name = "scipy" },
 ]
 
 [package.dev-dependencies]
@@ -719,13 +720,13 @@ dev = [
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "ruff" },
-    { name = "scipy" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "faiss-cpu", specifier = ">=1.16.0" },
     { name = "polars", specifier = ">=2.1.0" },
+    { name = "scipy", specifier = ">=1.18.1" },
 ]
 
 [package.metadata.requires-dev]
@@ -735,7 +736,6 @@ dev = [
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.5" },
-    { name = "scipy", specifier = ">=1.18.1" },
 ]
 
 [[package]]
