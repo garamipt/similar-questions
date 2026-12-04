@@ -225,8 +225,10 @@ __marimo__/
 # Task file
 TASK.md
 
-# Claude Code
+# Claude Code and Codex
 CLAUDE.md
+AGENTS.md
 TODO.md
+PLAN.md
 
 data/**
