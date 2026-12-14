@@ -1,0 +1,14 @@
+.git
+.venv
+.agents
+.codex
+.aws
+.env*
+.DS_Store
+data
+notebooks
+tests
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache

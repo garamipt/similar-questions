@@ -4,21 +4,25 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "faiss-cpu>=1.16.0",
+    "numpy>=2.0",
     "polars>=2.1.0",
     "scipy>=1.18.1",
 ]
 
+[project.optional-dependencies]
+inference = ["sentence-transformers>=6.3.0"]
+
 [dependency-groups]
 dev = [
+    { include-group = "checks" },
     "ipykernel>=7.4.0",
     "nbstripout>=0.9.2",
     "pre-commit>=4.7.0",
-    "pytest>=9.2.0",
-    "ruff>=0.17.5",
     "sentence-transformers>=6.3.0",
     "torch>=2.15.0",
     "transformers>=5.24.0",
 ]
+checks = ["pytest>=9.2.0", "ruff>=0.17.5"]
 
 [build-system]
 requires = ["hatchling"]
@@ -37,3 +41,5 @@ convention = "google"
 [project.scripts]
 download-data = "similar_questions.data.download:main"
 build-catalog = "similar_questions.data.catalog:main"
+build-search-index = "similar_questions.build_index:main"
+query-triton = "similar_questions.client:main"
