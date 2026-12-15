@@ -1,0 +1,12 @@
+name: "similar_questions"
+backend: "python"
+max_batch_size: 0
+input [
+  { name: "QUERY" data_type: TYPE_STRING dims: [ -1 ] }
+]
+output [
+  { name: "IDS" data_type: TYPE_INT64 dims: [ -1, 5 ] },
+  { name: "TITLES" data_type: TYPE_STRING dims: [ -1, 5 ] },
+  { name: "SCORES" data_type: TYPE_FP32 dims: [ -1, 5 ] }
+]
+instance_group [ { count: 1 kind: KIND_CPU } ]

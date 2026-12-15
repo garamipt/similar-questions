@@ -1,0 +1,20 @@
+services:
+  triton:
+    build: .
+    image: similar-questions-triton:local
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8002:8002"
+    shm_size: "1gb"
+    volumes:
+      - type: bind
+        source: ${SEARCH_INDEX_DIR:-./data/search-index}
+        target: /artifacts
+        read_only: true
+        bind:
+          create_host_path: false
+      - huggingface-cache:/cache/huggingface
+
+volumes:
+  huggingface-cache:
