@@ -110,54 +110,33 @@ class IndexMetadata:
         return metadata
 
 
-@dataclass(frozen=True)
-class SearchResult:
-    """Aligned result matrices, each shaped (number of queries, five)."""
+def load_catalog(directory: Path, metadata: IndexMetadata) -> dict[int, str]:
+    """Validate the lookup table and return titles keyed by original dataset ID."""
+    catalog = pl.read_parquet(directory / "catalog.parquet")
+    if (
+        catalog.height != metadata.count
+        or catalog.schema != {"index": pl.Int64, "title": pl.String}
+        or catalog.null_count().sum_horizontal().item() != 0
+        or catalog["index"].n_unique() != metadata.count
+        or (catalog["index"] < 0).any()
+    ):
+        raise ValueError("Invalid catalog or catalog size differs from the manifest")
+    return dict(catalog.iter_rows())
 
-    ids: npt.NDArray[np.int64]
-    titles: npt.NDArray[np.object_]
-    scores: FloatMatrix
 
-
-class SearchEngine:
-    """Load an encoder once and search a persisted cosine-similarity index."""
-
-    def __init__(
-        self, directory: Path, *, encoder: Encoder | None = None, device: str = "cpu"
-    ) -> None:
-        """Validate index/catalog alignment before accepting requests."""
-        faiss.omp_set_num_threads(1)
-        metadata = IndexMetadata.load(directory)
-        self.index = faiss.read_index(str(directory / "index.faiss"))
-        catalog = pl.read_parquet(directory / "catalog.parquet")
-        if (
-            self.index.ntotal != metadata.count
-            or self.index.d != metadata.dimension
-            or self.index.metric_type != faiss.METRIC_INNER_PRODUCT
-            or not isinstance(self.index, faiss.IndexIDMap)
-            or catalog.height != metadata.count
-            or catalog.schema != {"index": pl.Int64, "title": pl.String}
-            or catalog.null_count().sum_horizontal().item() != 0
-            or catalog["index"].n_unique() != metadata.count
-        ):
-            raise ValueError("FAISS index and catalog do not match the manifest")
-        index_ids = faiss.vector_to_array(self.index.id_map)
-        if not np.array_equal(np.sort(index_ids), np.sort(catalog["index"].to_numpy())):
-            raise ValueError("FAISS IDs do not match catalog IDs")
-        self.titles_by_id = dict(catalog.iter_rows())
-        self.encoder = encoder if encoder is not None else load_encoder(device)
-        self.encoder.max_seq_length = metadata.max_seq_length
-
-    def search(self, queries: Sequence[str]) -> SearchResult:
-        """Return five neighbors per query in descending cosine similarity."""
-        if not queries:
-            raise ValueError("At least one query is required")
-        vectors = encode_titles(self.encoder, queries)
-        if vectors.shape[1] != self.index.d:
-            raise ValueError("Query embedding dimension does not match the index")
-        scores, ids = self.index.search(vectors, TOP_K)
-        titles = np.array(
-            [[self.titles_by_id[int(node_id)] for node_id in row] for row in ids],
-            dtype=object,
-        )
-        return SearchResult(ids=ids, titles=titles, scores=scores)
+def load_index(directory: Path) -> faiss.IndexIDMap:
+    """Load an exact inner-product index and verify its external ID mapping."""
+    metadata = IndexMetadata.load(directory)
+    index = faiss.read_index(str(directory / "index.faiss"))
+    if (
+        index.ntotal != metadata.count
+        or index.d != metadata.dimension
+        or index.metric_type != faiss.METRIC_INNER_PRODUCT
+        or not isinstance(index, faiss.IndexIDMap)
+        or not isinstance(faiss.downcast_index(index.index), faiss.IndexFlat)
+    ):
+        raise ValueError("FAISS index does not match the manifest or search method")
+    ids = faiss.vector_to_array(index.id_map)
+    if not np.array_equal(np.sort(ids), sorted(load_catalog(directory, metadata))):
+        raise ValueError("FAISS IDs do not match catalog IDs")
+    return index
